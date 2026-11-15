@@ -8,12 +8,6 @@
 
 class Snake : private Shape {
 private:
-    inline static const std::array<char, 26> letters {
-    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 
-    'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R',
-    'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'
-    };
-
     std::deque<Cell> body;
 
     int speed;
@@ -40,5 +34,6 @@ public:
 
     void addHead(int x, int y);
     void moveLeft();
+    void loseTail();
 
 };

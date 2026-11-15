@@ -6,6 +6,7 @@
 #include <queue>
 #include <windows.h>
 #include "Snake.h"
+#include "Boom.h"
 #include "Rand.h"
 
 template<class... Ts>
@@ -20,12 +21,16 @@ const int RIGHT_X = 119;
 const int TOP_Y = 0;
 const int BOTTOM_Y = 29;
 
-const int tick = 10; //Time between two updates, ms
+const int tick = 10;                //Time between two updates, ms
+const ULONGLONG boomSpeed = 500;    //Time between boom waves, ms
 
 int snakeCount;
 int snakeSpeedMs;
 int snakeSize;
 bool epileptionMode;
+int boomChance;
+int boomMinRad;
+int boomMaxRad;
 
 //Checks the input and returns game run flag
 bool checkInput(int argc, char* argv[]) {
@@ -70,11 +75,15 @@ bool checkInput(int argc, char* argv[]) {
             return false;
         } else {
             try {
-                if(argc != 5) { throw std::invalid_argument("Invalid number of arguments"); }
+                if(argc != 8) { throw std::invalid_argument("Invalid number of arguments"); }
                 snakeCount = checkInputElement(1, 1, 30, "Count out of range");
                 snakeSpeedMs = 1000 / checkInputElement(2, 1, 30, "Speed out of range");
                 snakeSize = checkInputElement(3, 1, 30, "Size out of range");
                 epileptionMode = checkInputElement(4, "Invalid epileption mode");
+                boomChance = checkInputElement(5, 1, 1000, "Chance out of range");
+                boomMinRad = checkInputElement(6, 1, 10, "Min Rad out of range");
+                boomMaxRad = checkInputElement(7, 1, 10, "Max Rad out of range");
+                if(boomMaxRad < boomMinRad) { throw std::invalid_argument("Max Rad can't be lower than Min Rad"); }
             } catch (const std::invalid_argument& e) {
                 std::cout << "Invalid input: " << e.what() << std::endl;
                 return false;
@@ -82,17 +91,28 @@ bool checkInput(int argc, char* argv[]) {
         }
     } else {
         try {
-            std::cout << "Snake count (1-30): ";
+            std::cout << "Snake Count (1-30): ";
             snakeCount = checkInputElement(1, 30, "Count out of range");
 
-            std::cout << "Snake speed (1-30): ";
+            std::cout << "Snake Speed (1-30): ";
             snakeSpeedMs = 1000 / checkInputElement(1, 30, "Speed out of range");
 
-            std::cout << "Snake size (1-30): ";
+            std::cout << "Snake Size (1-30): ";
             snakeSize = checkInputElement(1, 30, "Size out of range");
 
-            std::cout << "Epileption mode (Y/N): ";
+            std::cout << "Epileption Mode (Y/N): ";
             epileptionMode = checkInputElement("Invalid epileption mode");
+
+            std::cout << "Boom Chance (1-1000): ";
+            boomChance = checkInputElement(1, 1000, "Chance out of range");
+
+            std::cout << "Boom Min Rad (1-10): ";
+            boomMinRad = checkInputElement(1, 10, "Min Rad out of range");
+
+            std::cout << "Boom Max Rad (1-10): ";
+            boomMaxRad = checkInputElement(1, 10, "Max Rad out of range");
+
+            if(boomMaxRad < boomMinRad) { throw std::invalid_argument("Max Rad can't be lower than Min Rad"); }
 
         } catch (const std::invalid_argument& e) {
             std::cout << "Invalid input: " << e.what() << std::endl;
@@ -103,11 +123,39 @@ bool checkInput(int argc, char* argv[]) {
     return true;
 }
 
-//Updates all snakes' positions and renders them every 'tick' ms
-void updateAllSnakes(std::vector<Snake>& snakes) {
-    for(Snake& snake : snakes) {
-        if(GetTickCount64() - snake.getLastMoveTimes() >= (ULONGLONG)snake.getSpeed()) {
+//Updates and renders the frame
+void update(std::vector<Snake>& snakes, std::vector<Boom>& booms) {
+    ULONGLONG now = GetTickCount64();
+
+        for (Snake& snake : snakes) {
+        if (now - snake.getLastMoveTimes() >= (ULONGLONG)snake.getSpeed()) {
             snake.moveLeft();
+
+            if (Rand::getRandInt(1, 1000) <= boomChance) {
+                Boom boom(snake.getHead().getX(), snake.getHead().getY(), boomMinRad, boomMaxRad);
+                boom.drawBoom();
+                booms.push_back(boom);
+
+                snake.loseTail();
+            }
+        }
+    }
+
+    for (Boom& boom : booms) {
+        if (now - boom.getLastMoveTimes() >= boomSpeed) {
+            boom.drawBoom();
+        }
+    }
+
+    for (int i = snakes.size() - 1 ; i >= 0; --i) {
+        if (snakes[i].getSize() == 0) {
+            snakes.erase(snakes.begin() + i);
+        }
+    }
+
+    for (int i = booms.size() - 1 ; i >= 0; --i) {
+        if (booms[i].isComplete()) {
+            booms.erase(booms.begin() + i);
         }
     }
 }
@@ -125,6 +173,7 @@ void run(bool running) {
     std::sort(spawnDellays.begin(), spawnDellays.end(), std::greater<int>());
 
     std::vector<Snake> snakes;
+    std::vector<Boom> booms;
     bool allSnakesSpawnedFlag = false;
     ULONGLONG start = GetTickCount64();
     
@@ -139,7 +188,7 @@ void run(bool running) {
             }
         }
 
-        updateAllSnakes(snakes);
+        update(snakes, booms);
         Sleep(tick);
     }
 }

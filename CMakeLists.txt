@@ -10,6 +10,7 @@ add_executable(snake
     Game.cpp
     Shape.cpp
     Snake.cpp
+    Boom.cpp
     Cell.cpp
     Rand.cpp
 )

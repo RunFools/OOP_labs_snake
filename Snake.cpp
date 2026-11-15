@@ -1,7 +1,6 @@
 #include <windows.h>
 #include "Snake.h"
 #include "Cell.h"
-#include "CellType.h"
 #include "Rand.h"
 
 const int LEFT_X = 0;
@@ -32,17 +31,15 @@ void Snake::addHead(int x, int y) {
         body.push_front(Cell(
             x,
             y, 
-            Rand::getRandInt(2, 8),
-            letters[Rand::getRandInt(0, 25)],
-            CellType::Snake)
+            Rand::getRandColor(),
+            Rand::getRandLetter())
         );
     } else {
         body.push_front(Cell(
             x,
             y, 
             7,
-            letters[Rand::getRandInt(0, 25)],
-            CellType::Snake)
+            Rand::getRandLetter())
         );
     }
     drawHead();
@@ -75,4 +72,12 @@ void Snake::moveLeft() {
         }
 
         lastMoveTime = GetTickCount64();
+}
+
+void Snake::loseTail() {
+    --maxSize;
+    body.back().setChar(' ');
+    body.back().setColor(0);
+    drawTail();
+    body.pop_back();
 }
