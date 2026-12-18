@@ -1,14 +1,12 @@
 #pragma once
 
-#include <queue>
-#include <deque>
-#include <array>
 #include "Cell.h"
 #include "Shape.h"
+#include "MyLinkedList.h"
 
 class Snake : private Shape {
 private:
-    std::deque<Cell> body;
+    MyLinkedList<Cell> body;
 
     int speed;
     int maxSize;

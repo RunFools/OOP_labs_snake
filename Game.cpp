@@ -2,9 +2,9 @@
 #include <cstring>
 #include <stdexcept>
 #include <algorithm>
-#include <vector>
-#include <queue>
 #include <windows.h>
+#include "MyLinkedList.h"
+#include "MyArrayList.h"
 #include "Snake.h"
 #include "Boom.h"
 #include "Rand.h"
@@ -124,7 +124,7 @@ bool checkInput(int argc, char* argv[]) {
 }
 
 //Updates and renders the frame
-void update(std::vector<Snake>& snakes, std::vector<Boom>& booms) {
+void update(MyLinkedList<Snake>& snakes, MyLinkedList<Boom>& booms) {
     ULONGLONG now = GetTickCount64();
 
         for (Snake& snake : snakes) {
@@ -149,13 +149,13 @@ void update(std::vector<Snake>& snakes, std::vector<Boom>& booms) {
 
     for (int i = snakes.size() - 1 ; i >= 0; --i) {
         if (snakes[i].getSize() == 0) {
-            snakes.erase(snakes.begin() + i);
+            snakes.pop(i);
         }
     }
 
     for (int i = booms.size() - 1 ; i >= 0; --i) {
         if (booms[i].isComplete()) {
-            booms.erase(booms.begin() + i);
+            booms.pop(i);
         }
     }
 }
@@ -166,14 +166,14 @@ void run(bool running) {
 
     system("cls");
 
-    std::vector<int> spawnDellays(snakeCount);
+    MyArrayList<int> spawnDellays(snakeCount);
     for(int& i : spawnDellays) {
         i = Rand::getRandInt(0, 1000);
     }
     std::sort(spawnDellays.begin(), spawnDellays.end(), std::greater<int>());
 
-    std::vector<Snake> snakes;
-    std::vector<Boom> booms;
+    MyLinkedList<Snake> snakes;
+    MyLinkedList<Boom> booms;
     bool allSnakesSpawnedFlag = false;
     ULONGLONG start = GetTickCount64();
     
